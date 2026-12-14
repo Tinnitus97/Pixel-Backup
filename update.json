@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "version": "0.9.3",
+  "released": "2026-12-14",
+  "notes": "https://github.com/Tinnitus97/Pixel-Backup/releases/tag/v0.9.3",
+  "packages": [
+    {
+      "kind": "windows-exe",
+      "arch": "arm64",
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/PixelBackup-0.9.3-win-arm64.exe",
+      "sha256": "a29c6de89926b6992782958bf53e77ff11a580de00ba0ecb1dde5b89f6c9140e",
+      "size": 48824317
+    },
+    {
+      "kind": "windows-exe",
+      "arch": "x64",
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/PixelBackup-0.9.3-win-x64.exe",
+      "sha256": "46b62512d534be388fad493c5d3096ef0fb8158ee2f0592fc5129ba7884da278",
+      "size": 50074565
+    },
+    {
+      "kind": "appimage",
+      "arch": "x86_64",
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/PixelBackup-0.9.3-x86_64.AppImage",
+      "sha256": "d199c4f4a9bbfd7220d261ed643458266ecbcdfac15474c37b754cd2cd42d4f3",
+      "size": 36743672
+    },
+    {
+      "kind": "rpm",
+      "arch": "x86_64",
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup-0.9.3-1.x86_64.rpm",
+      "sha256": "1c37262475d2731f0b61091a0ca797d4d532f139397d2e571736f7add03a034e",
+      "size": 41454679
+    },
+    {
+      "kind": "tarball",
+      "arch": "x64",
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup-0.9.3-linux-x64.tar.gz",
+      "sha256": "32d90feddde77c50645b0c0edc5ebeaf29ad88e9e3a5bd611cac8a4c43725e65",
+      "size": 42346527
+    },
+    {
+      "kind": "flatpak",
+      "arch": "x86_64",
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup-0.9.3.flatpak",
+      "sha256": "79b974bf53c66fd567ed622bd6e6d9677748cde6c5fa3af1f22a87fe9b426b08",
+      "size": 41122952
+    },
+    {
+      "kind": "deb",
+      "arch": "amd64",
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup_0.9.3_amd64.deb",
+      "sha256": "be9be3689cec9b9e62bf066b4c865dda980ce9abc801f15ca362f26abf8a6ab4",
+      "size": 41441240
+    }
+  ]
+}
