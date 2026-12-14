@@ -25,6 +25,13 @@ public sealed class AdbClient
 
     public string AdbPath { get; }
 
+    /// <summary>
+    /// Die Zeitgrenzen dieser Hülle. Jeder adb-Aufruf bekommt eine – ein Aufruf
+    /// ohne Grenze kann die Anwendung endlos festhalten, und genau das ist bei
+    /// einem Gerät am USB-Kabel keine Seltenheit.
+    /// </summary>
+    public AdbTimeouts Timeouts { get; init; } = new();
+
     /// <summary>Maskiert einen Wert für die Verwendung in einer Android-Shell.</summary>
     public static string Quote(string value) => "'" + value.Replace("'", "'\\''") + "'";
 
@@ -32,16 +39,104 @@ public sealed class AdbClient
         IReadOnlyList<string> arguments,
         CancellationToken ct = default,
         Action<string>? onOutputLine = null,
-        Action<string>? onErrorLine = null)
+        Action<string>? onErrorLine = null,
+        ProcessLimits? limits = null)
     {
         _log.Debug("adb " + string.Join(" ", arguments));
-        var result = await ProcessRunner.RunAsync(AdbPath, arguments, ct, onOutputLine, onErrorLine).ConfigureAwait(false);
+
+        var result = await ProcessRunner
+            .RunAsync(AdbPath, arguments, ct, onOutputLine, onErrorLine, limits ?? ProcessLimits.After(Timeouts.Query))
+            .ConfigureAwait(false);
+
         if (!result.Success)
         {
             _log.Debug($"adb endete mit Code {result.ExitCode}: {result.ErrorSummary}");
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Wie <see cref="ExecAsync"/>, wiederholt den Aufruf aber bei einem
+    /// Transportfehler. Nur für <em>lesende</em> Aufrufe gedacht: Bei den hier
+    /// erkannten Fehlern hat adb den Befehl gar nicht erst ans Gerät gebracht,
+    /// trotzdem soll nichts Schreibendes versehentlich zweimal laufen.
+    /// </summary>
+    private async Task<ProcessResult> ExecWithRecoveryAsync(
+        IReadOnlyList<string> arguments,
+        CancellationToken ct = default,
+        ProcessLimits? limits = null)
+    {
+        ProcessResult result;
+        var attempt = 0;
+
+        while (true)
+        {
+            result = await ExecAsync(arguments, ct, limits: limits).ConfigureAwait(false);
+
+            var fault = ClassifyFault(result);
+            if (fault == AdbFault.None || ++attempt >= Timeouts.Attempts)
+            {
+                return result;
+            }
+
+            if (fault == AdbFault.ServerGone)
+            {
+                // Ein zerschossener oder veralteter adb-Dienst hilft sich nicht
+                // selbst; er muss neu gestartet werden.
+                _log.Warn(Loc.Tr(
+                    $"adb-Dienst antwortet nicht ({result.ErrorSummary}) – er wird neu gestartet.",
+                    $"The adb daemon is not responding ({result.ErrorSummary}) – restarting it."));
+
+                await ExecAsync(new[] { "kill-server" }, ct, limits: ProcessLimits.After(Timeouts.Server))
+                    .ConfigureAwait(false);
+                await ExecAsync(new[] { "start-server" }, ct, limits: ProcessLimits.After(Timeouts.Server))
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                _log.Debug($"adb: {result.ErrorSummary} – Versuch {attempt + 1} von {Timeouts.Attempts}.");
+            }
+
+            await Task.Delay(Timeouts.RetryDelay * attempt, ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Ordnet einen fehlgeschlagenen Aufruf ein. Öffentlich, damit sich die
+    /// Erkennung ohne Gerät prüfen lässt.
+    /// </summary>
+    public static AdbFault ClassifyFault(ProcessResult result)
+    {
+        if (result.Success)
+        {
+            return AdbFault.None;
+        }
+
+        var text = result.CombinedOutput;
+
+        bool Has(string needle) => text.Contains(needle, StringComparison.OrdinalIgnoreCase);
+
+        // Der Dienst selbst ist hin: neu starten hilft, Wiederholen allein nicht.
+        if ((Has("adb server version") && Has("doesn't match"))
+            || Has("cannot connect to daemon")
+            || Has("failed to start daemon")
+            || Has("server is out of date"))
+        {
+            return AdbFault.ServerGone;
+        }
+
+        // Der Befehl kam nicht bis zum Gerät – ein zweiter Versuch ist gefahrlos.
+        if (Has("device offline")
+            || Has("device still authorizing")
+            || Has("protocol fault")
+            || Has("transport endpoint is not connected")
+            || Has("connection reset"))
+        {
+            return AdbFault.Transient;
+        }
+
+        return AdbFault.None;
     }
 
     private static List<string> ForDevice(string serial, params string[] rest)
@@ -61,21 +156,23 @@ public sealed class AdbClient
 
     public async Task<string> GetVersionAsync(CancellationToken ct = default)
     {
-        var result = await ExecAsync(new[] { "version" }, ct).ConfigureAwait(false);
+        var result = await ExecWithRecoveryAsync(new[] { "version" }, ct, ProcessLimits.After(Timeouts.Server))
+            .ConfigureAwait(false);
         return result.OutputLines.FirstOrDefault()?.Trim() ?? "unbekannt";
     }
 
     public Task<ProcessResult> StartServerAsync(CancellationToken ct = default) =>
-        ExecAsync(new[] { "start-server" }, ct);
+        ExecAsync(new[] { "start-server" }, ct, limits: ProcessLimits.After(Timeouts.Server));
 
     public Task<ProcessResult> KillServerAsync(CancellationToken ct = default) =>
-        ExecAsync(new[] { "kill-server" }, ct);
+        ExecAsync(new[] { "kill-server" }, ct, limits: ProcessLimits.After(Timeouts.Server));
 
     // ---------------------------------------------------------------- Geräte
 
     public async Task<IReadOnlyList<AdbDevice>> ListDevicesAsync(CancellationToken ct = default)
     {
-        var result = await ExecAsync(new[] { "devices", "-l" }, ct).ConfigureAwait(false);
+        var result = await ExecWithRecoveryAsync(new[] { "devices", "-l" }, ct, ProcessLimits.After(Timeouts.Server))
+            .ConfigureAwait(false);
         return ParseDeviceList(result.StandardOutput);
     }
 
@@ -142,13 +239,16 @@ public sealed class AdbClient
     };
 
     public Task<ProcessResult> ConnectAsync(string hostAndPort, CancellationToken ct = default) =>
-        ExecAsync(new[] { "connect", hostAndPort }, ct);
+        ExecAsync(new[] { "connect", hostAndPort }, ct, limits: ProcessLimits.After(Timeouts.Server));
 
     public Task<ProcessResult> DisconnectAsync(string hostAndPort, CancellationToken ct = default) =>
-        ExecAsync(new[] { "disconnect", hostAndPort }, ct);
+        ExecAsync(new[] { "disconnect", hostAndPort }, ct, limits: ProcessLimits.After(Timeouts.Server));
 
     public Task<ProcessResult> EnableTcpIpAsync(string serial, int port, CancellationToken ct = default) =>
-        ExecAsync(ForDevice(serial, "tcpip", port.ToString(CultureInfo.InvariantCulture)), ct);
+        ExecAsync(
+            ForDevice(serial, "tcpip", port.ToString(CultureInfo.InvariantCulture)),
+            ct,
+            limits: ProcessLimits.After(Timeouts.Server));
 
     public async Task<string?> GetWlanAddressAsync(string serial, CancellationToken ct = default)
     {
@@ -159,12 +259,20 @@ public sealed class AdbClient
 
     // ----------------------------------------------------------------- Shell
 
-    public Task<ProcessResult> ShellAsync(string serial, string command, CancellationToken ct = default) =>
-        ExecAsync(ForDevice(serial, "shell", command), ct);
+    public Task<ProcessResult> ShellAsync(
+        string serial,
+        string command,
+        CancellationToken ct = default,
+        ProcessLimits? limits = null) =>
+        ExecAsync(ForDevice(serial, "shell", command), ct, limits: limits);
 
+    /// <summary>
+    /// Lesende Abfrage am Gerät. Anders als <see cref="ShellAsync"/> wird sie
+    /// bei einem Transportfehler wiederholt – sie verändert nichts.
+    /// </summary>
     public async Task<string> ShellTextAsync(string serial, string command, CancellationToken ct = default)
     {
-        var result = await ShellAsync(serial, command, ct).ConfigureAwait(false);
+        var result = await ExecWithRecoveryAsync(ForDevice(serial, "shell", command), ct).ConfigureAwait(false);
         return result.StandardOutput;
     }
 
@@ -262,7 +370,8 @@ public sealed class AdbClient
     {
         var prune = pruneAndroidFolder ? "-name Android -prune -o " : string.Empty;
         var command = $"find {Quote(remoteDirectory)} {prune}-type f -exec stat -c '%s|%Y|%n' {{}} + 2>/dev/null";
-        var result = await ShellAsync(serial, command, ct).ConfigureAwait(false);
+        var scan = ProcessLimits.Idle(Timeouts.ScanIdle);
+        var result = await ShellAsync(serial, command, ct, scan).ConfigureAwait(false);
 
         var files = ParseStatLines(result.StandardOutput);
         if (files.Count > 0)
@@ -272,7 +381,7 @@ public sealed class AdbClient
 
         // Rückfallebene für Geräte, deren Shell kein "stat" oder kein "find -exec … +" kennt:
         // nur die Pfade einsammeln, die Größe wird dann beim Kopieren ermittelt.
-        var fallback = await ShellAsync(serial, $"find {Quote(remoteDirectory)} {prune}-type f 2>/dev/null", ct)
+        var fallback = await ShellAsync(serial, $"find {Quote(remoteDirectory)} {prune}-type f 2>/dev/null", ct, scan)
             .ConfigureAwait(false);
         var paths = fallback.OutputLines
             .Select(line => line.Trim())
@@ -418,7 +527,12 @@ public sealed class AdbClient
             }
         }
 
-        return await ExecAsync(ForDevice(serial, "pull", "-a", remotePath, localPath), ct, HandleLine, HandleLine)
+        return await ExecAsync(
+                ForDevice(serial, "pull", "-a", remotePath, localPath),
+                ct,
+                HandleLine,
+                HandleLine,
+                ProcessLimits.Idle(Timeouts.TransferIdle, ProcessLimits.BytesAt(localPath)))
             .ConfigureAwait(false);
     }
 
@@ -453,7 +567,13 @@ public sealed class AdbClient
             }
         }
 
-        return await ExecAsync(arguments, ct, HandleLine, HandleLine).ConfigureAwait(false);
+        return await ExecAsync(
+                arguments,
+                ct,
+                HandleLine,
+                HandleLine,
+                ProcessLimits.Idle(Timeouts.TransferIdle, ProcessLimits.BytesAt(localDirectory)))
+            .ConfigureAwait(false);
     }
 
     /// <summary>Kopiert eine Datei vom PC auf das Gerät.</summary>
@@ -478,7 +598,14 @@ public sealed class AdbClient
             }
         }
 
-        return await ExecAsync(ForDevice(serial, "push", localPath, remotePath), ct, HandleLine, HandleLine)
+        // Beim Schreiben aufs Gerät sehen wir die Bytes nicht; hier zählen allein
+        // die Prozentzeilen von adb als Lebenszeichen.
+        return await ExecAsync(
+                ForDevice(serial, "push", localPath, remotePath),
+                ct,
+                HandleLine,
+                HandleLine,
+                ProcessLimits.Idle(Timeouts.TransferIdle))
             .ConfigureAwait(false);
     }
 
@@ -517,8 +644,13 @@ public sealed class AdbClient
         _ => throw new AdbException("Für diesen Vorgang werden Root-Rechte benötigt.")
     };
 
-    public Task<ProcessResult> RootShellAsync(string serial, string command, RootMode mode, CancellationToken ct = default) =>
-        ShellAsync(serial, WrapRoot(command, mode), ct);
+    public Task<ProcessResult> RootShellAsync(
+        string serial,
+        string command,
+        RootMode mode,
+        CancellationToken ct = default,
+        ProcessLimits? limits = null) =>
+        ShellAsync(serial, WrapRoot(command, mode), ct, limits);
 
     /// <summary>
     /// Führt ein Kommando aus und schreibt dessen Ausgabe binärsicher in eine Datei
@@ -532,7 +664,12 @@ public sealed class AdbClient
     {
         _log.Debug($"adb exec-out {command}");
         return await ProcessRunner
-            .RunToFileAsync(AdbPath, ForDevice(serial, "exec-out", command), localPath, ct)
+            .RunToFileAsync(
+                AdbPath,
+                ForDevice(serial, "exec-out", command),
+                localPath,
+                ct,
+                ProcessLimits.Idle(Timeouts.TransferIdle))
             .ConfigureAwait(false);
     }
 
@@ -561,7 +698,8 @@ public sealed class AdbClient
             var inner = "for p in " + string.Join(" ", chunk.Select(Quote)) +
                         "; do echo \"$p|$(du -sk /data/data/$p 2>/dev/null | cut -f1)\"; done";
 
-            var result = await RootShellAsync(serial, inner, mode, ct).ConfigureAwait(false);
+            var result = await RootShellAsync(serial, inner, mode, ct, ProcessLimits.Idle(Timeouts.ScanIdle))
+                .ConfigureAwait(false);
             foreach (var line in result.OutputLines)
             {
                 var parts = line.Trim().Split('|');
@@ -666,7 +804,8 @@ public sealed class AdbClient
         }
 
         arguments.AddRange(localApkPaths);
-        return await ExecAsync(arguments, ct).ConfigureAwait(false);
+        return await ExecAsync(arguments, ct, limits: ProcessLimits.Idle(Timeouts.TransferIdle))
+            .ConfigureAwait(false);
     }
 
     // --------------------------------------------------------- Daten-Exporte
@@ -702,11 +841,18 @@ public sealed class AdbClient
         arguments.Add("-f");
         arguments.Add(localFile);
 
-        return await ExecAsync(arguments, ct).ConfigureAwait(false);
+        // Hier ist lange Stille normal: Erst muss am Gerät bestätigt werden.
+        // Lebenszeichen ist deshalb die wachsende Sicherungsdatei.
+        return await ExecAsync(arguments, ct, limits: ProcessLimits.Idle(Timeouts.ConfirmIdle, ProcessLimits.BytesAt(localFile)))
+            .ConfigureAwait(false);
     }
 
     public async Task<ProcessResult> LegacyRestoreAsync(string serial, string localFile, CancellationToken ct = default) =>
-        await ExecAsync(ForDevice(serial, "restore", localFile), ct).ConfigureAwait(false);
+        await ExecAsync(
+                ForDevice(serial, "restore", localFile),
+                ct,
+                limits: ProcessLimits.Idle(Timeouts.ConfirmIdle))
+            .ConfigureAwait(false);
 
     // ----------------------------------------------------------------- Helfer
 

@@ -238,6 +238,11 @@ genau diesen Satz.
   hinterlassen einen gültigen, weiterverwendbaren Sicherungssatz.
 * **Protokoll** in der Oberfläche und als Tagesdatei unter `%APPDATA%\PixelBackup\logs`.
 * Helles und dunkles Erscheinungsbild.
+* **Robuste adb-Anbindung** – kein adb-Aufruf kann das Programm mehr festhängen lassen: jeder hat
+  eine Zeitgrenze, lange Übertragungen werden an Lebenszeichen statt an einer Gesamtdauer gemessen,
+  und die klassischen adb-Aussetzer (veralteter Server, `device offline`, `protocol fault`) werden
+  erkannt und selbsttätig behoben. Einzelheiten in
+  [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md#wenn-adb-h%C3%A4ngt-zeitgrenzen-und-selbstheilung).
 
 ---
 

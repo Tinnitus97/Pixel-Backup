@@ -40,6 +40,66 @@ Alles läuft über Prozessaufrufe an `adb`; es gibt keine gerätespezifischen So
 Kennt die Geräte-Shell kein `stat` oder kein `find -exec … +`, fällt die Dateisuche automatisch auf
 ein reines `find -type f` zurück; die Größen werden dann beim Kopieren ermittelt.
 
+### Wenn adb hängt: Zeitgrenzen und Selbstheilung
+
+`adb` ist kein zuverlässiger Gesprächspartner. Ein Aufruf kann endlos stehenbleiben, weil der
+USB-Treiber nicht antwortet, weil der adb-Server zur falschen Fassung gehört oder weil das Gerät
+mitten in der Übertragung in den Zustand `offline` fällt. Darum gilt in `ProcessRunner` und
+`AdbClient` durchgängig:
+
+**1. Kein Aufruf ohne Zeitgrenze.** `AdbClient.ExecAsync` setzt von sich aus
+`ProcessLimits.After(Timeouts.Query)`. Eine Zeitgrenze zu vergessen ist damit nicht möglich: wer
+keine angibt, bekommt die allgemeine. Die Grenzen stehen gebündelt in `AdbTimeouts`:
+
+| Grenze | Vorgabe | Gilt für |
+| --- | --- | --- |
+| `Server` | 25 s | `start-server`, `kill-server`, `devices`, `connect`, `tcpip`, Fassungsabfrage |
+| `Query` | 60 s | jeder sonstige Aufruf, sofern nichts anderes angegeben ist |
+| `TransferIdle` | 3 min | `pull`, `push`, `install`, `exec-out` in eine Datei |
+| `ScanIdle` | 2 min | Dateisuche (`find … stat`) und Größenermittlung (`du -sk`) |
+| `ConfirmIdle` | 10 min | `adb backup` / `adb restore` – hier muss erst jemand am Telefon tippen |
+
+**2. Lange Läufe werden an Lebenszeichen gemessen, nicht an der Gesamtdauer.** Eine Sicherung von
+200 GB darf Stunden dauern; sie darf nur nicht *stillstehen*. Dafür gibt es neben der Gesamtgrenze
+die Untätigkeitsgrenze `ProcessLimits.Idle(…)`. Als Lebenszeichen zählt jede Ausgabezeile – und,
+weil `adb pull` seine `[ xx% ]`-Zeilen längst nicht immer schreibt, zusätzlich ein mitwachsender
+Bytezähler: `ProcessLimits.BytesAt(pfad)` sieht in festem Takt nach, ob die Zieldatei größer wird.
+Solange Bytes ankommen, bleibt der Aufruf am Leben; bleibt beides aus, wird er beendet.
+
+**3. Keine unbegrenzten Wartestellen mehr.** Auch der Aufräumweg hatte Stellen ohne Grenze. Das
+Warten nach dem Prozessende (`WaitForExit`), das Leerlesen von `stderr` und das Abräumen eines
+beendeten Prozessbaums laufen jetzt alle mit Nachfrist; `stdin` wird in beiden Startwegen
+umgeleitet und geschlossen, damit ein Aufruf nicht auf eine Eingabe wartet, die nie kommt.
+
+**4. Hänger, Abbruch und Fehlschlag sind unterscheidbar.** Ein Zeitablauf wirft
+`AdbTimeoutException` mit `ProcessTimeout.Total` oder `ProcessTimeout.Idle` und einer Meldung, die
+sagt, welcher Aufruf wie lange stand. Ein Abbruch durch den Benutzer bleibt davon unberührt und
+kommt weiterhin als `OperationCanceledException` an – sonst hätte jeder Abbruch wie ein Defekt
+ausgesehen.
+
+**5. Die klassischen Aussetzer werden selbsttätig behoben.** `AdbClient.ClassifyFault` ordnet die
+Fehlertexte ein: `adb server version … doesn't match`, `cannot connect to daemon`,
+`failed to start daemon`, `server is out of date` gelten als `ServerGone`, `device offline`,
+`device still authorizing`, `protocol fault`, `transport endpoint is not connected` und
+`connection reset` als `Transient`. `ExecWithRecoveryAsync` wiederholt daraufhin bis zu dreimal mit
+kurzer, wachsender Pause und setzt bei `ServerGone` zuvor `kill-server` + `start-server` ab. Das
+gilt bewusst nur für lesende Aufrufe (Fassung, Geräteliste, Shell-Abfragen) – eine Übertragung
+wird nicht hinter dem Rücken des Benutzers wiederholt, sie meldet sich stattdessen sauber als
+Fehler.
+
+Zwei dieser Ideen sind der RESQ Toolbox abgeschaut, die dasselbe
+Problem auf der Samsung-Seite gelöst hat: dort hängte sich ein Flash-Vorgang im COM-Treiber
+endgültig auf, weil der blockierende Treiberaufruf *selbst* keine Grenze kennt – die Grenze muss
+von außen kommen. Und weil das Werkzeug ohne Terminal keine Fortschrittszeilen schreibt, braucht
+die Überwachung einen anderen Beweis dafür, dass tatsächlich geschrieben wird. Dort wurde das
+Werkzeug dafür angepasst; `adb` können wir nicht anpassen, also zählen wir die Bytes auf der
+Platte.
+
+Geprüft wird das in `tests/PixelBackup.Tests/ProcessRunnerTests.cs` gegen `/bin/sh` statt gegen
+`adb`: ein hängender Aufruf wird nach der Gesamtgrenze beendet, ein gesprächiger überlebt weit
+jenseits der Untätigkeitsgrenze, ein stiller Schreiber überlebt wegen des Bytezählers und ohne ihn
+nicht, ein abgebrochener Aufruf lässt kein Enkelkind zurück.
+
 ## Ablauf einer Sicherung
 
 1. **Plan** (`BackupService.CreatePlanAsync`): Je gewählter Gruppe werden die Zielordner durchsucht.
@@ -314,7 +374,7 @@ Satzlisten auf. Damit können Seite, Ablage und Einstellung nicht auseinanderlau
 ## Stand der Prüfung
 
 Der Quellstand ist mit dem .NET-10-SDK gebaut (`dotnet build -c Release`, ohne Warnungen),
-`dotnet test` meldet 224 bestandene Tests (xunit.v3 auf der Microsoft Testing Platform; die
+`dotnet test` meldet 248 bestandene Tests (xunit.v3 auf der Microsoft Testing Platform; die
 Umstellung steht in `global.json`), und die Anwendung wurde unter Linux (Ubuntu 24.04) sowohl
 unter **X11** als auch in einer echten **Wayland-Sitzung** (Weston 13 mit Xwayland 23.2.6)
 gestartet und durchgeklickt – inklusive Sprach- und Themenwechsel, Einrichtung der udev-Regeln und
@@ -337,6 +397,14 @@ sich beendet, die Datei ausgetauscht (neue Inode-Nummer) und sich neu gestartet.
 * Ein Anheben von `Tmds.DBus.Protocol` auf 0.94.2 (gegen eine Sicherheitsmeldung) brach den
   Start unter Linux, weil Avalonia 11.2.3 die ältere Schnittstelle erwartet. Gelöst über
   Avalonia 11.3.22, das die geprüfte Fassung selbst mitbringt.
+
+Die gehärtete adb-Anbindung ist ebenfalls am laufenden Programm geprüft, nicht nur in den Tests:
+mit einem vorgeschobenen `adb`, das nie antwortet, brach `pixel-backup devices` nach 25 Sekunden
+mit der Meldung ab, der Aufruf `adb start-server` sei nach 25 s nicht fertig gewesen und beendet
+worden (vorher wäre das Programm endlos stehengeblieben), und es blieb kein Prozess zurück. Mit
+einem `adb`, das beim ersten `devices -l` einen veralteten Server meldet, erschien die Warnung,
+der adb-Dienst antworte nicht und werde neu gestartet; danach liefen `kill-server`, `start-server`
+und ein zweites `devices -l`, und das Gerät wurde gefunden.
 
 ## Datenformate
 
