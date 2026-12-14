@@ -175,8 +175,9 @@ jobs:
             --notes "$notes" \
             dist/*
 
+      # Auch bei einem Start von Hand: Der Rückfallweg des Versionschecks soll
+      # nicht davon abhängen, wie die Veröffentlichung ausgelöst wurde.
       - name: update.json im Quellstand mitführen
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -55,6 +55,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.9.3" date="2026-12-14">
+      <description>
+        <p>The adb connection can no longer hang: every call has a time limit, long
+           transfers are judged by signs of life instead of total duration, and the
+           usual adb failures (stale daemon, device offline, protocol fault) are
+           detected and recovered from automatically. Avalonia is updated to 12.2.1.</p>
+      </description>
+    </release>
     <release version="0.9.2" date="2026-10-11">
       <description>
         <p>A yellow banner below the header announces a new version on every page,
