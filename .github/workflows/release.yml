@@ -47,13 +47,23 @@ jobs:
         shell: bash
         run: |
           set -eu
+          # Native AOT: vorab in Maschinencode übersetzt, etwa halb so groß und
+          # schneller beim Start (Bauart.targets). Fehlen dem Läufer eines Tages
+          # die C++-Werkzeuge, scheitert das hier - statt still eine größere,
+          # langsamere EXE auszuliefern.
           for rid in win-x64 win-arm64; do
-            dotnet publish src/PixelBackup.App -c Release -r "$rid" --self-contained true \
-              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None \
+            dotnet publish src/PixelBackup.App -c Release -r "$rid" \
+              -p:Bauart=aot -p:DebugType=None \
               -o "publish/$rid"
             mkdir -p dist
             cp "publish/$rid/PixelBackup.exe" "dist/PixelBackup-${{ steps.version.outputs.value }}-$rid.exe"
           done
+
+      # Mit AOT fällt manches erst beim Start auf. Ausgeliefert wird nur, was
+      # auch ein Fenster zeigt. Die ARM-Fassung läuft auf diesem Läufer nicht.
+      - name: Start unter Windows prüfen
+        shell: powershell
+        run: ./tests/Starttest.ps1
 
       - name: Ergebnis ablegen
         uses: actions/upload-artifact@v7

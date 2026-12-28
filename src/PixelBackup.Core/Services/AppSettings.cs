@@ -89,14 +89,6 @@ public sealed class AppSettings
 /// <summary>Lädt und speichert die Einstellungen im Anwendungsdatenordner des Benutzers.</summary>
 public sealed class SettingsStore
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() },
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true
-    };
-
     public SettingsStore(string? directory = null)
     {
         Directory = directory ?? DefaultDirectory;
@@ -117,7 +109,7 @@ public sealed class SettingsStore
         {
             if (File.Exists(FilePath))
             {
-                var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options);
+                var settings = JsonSerializer.Deserialize(File.ReadAllText(FilePath), AppSettingsJson.Default.AppSettings);
                 if (settings is not null)
                 {
                     return settings;
@@ -137,6 +129,19 @@ public sealed class SettingsStore
     public void Save(AppSettings settings)
     {
         System.IO.Directory.CreateDirectory(Directory);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, Options));
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, AppSettingsJson.Default.AppSettings));
     }
 }
+
+/// <summary>
+/// Liest und schreibt <see cref="AppSettings"/> mit Code, den der Compiler
+/// erzeugt - mit denselben Einstellungen wie bisher. Der Weg ueber Reflection
+/// geht mit Native AOT nicht: Die Einstellungen waeren bei jedem Start leer.
+/// </summary>
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    UseStringEnumConverter = true)]
+[JsonSerializable(typeof(AppSettings))]
+internal sealed partial class AppSettingsJson : JsonSerializerContext;

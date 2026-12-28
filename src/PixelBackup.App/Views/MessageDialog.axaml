@@ -1,6 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="PixelBackup.App.Views.MessageDialog"
+        xmlns:views="using:PixelBackup.App.Views"
+        x:DataType="views:MessageDialogContent"
         Width="480"
         SizeToContent="Height"
         CanResize="False"

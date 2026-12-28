@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia;
 using PixelBackup.App.Cli;
+using PixelBackup.App.Services;
 using PixelBackup.Core.Localization;
 using PixelBackup.Core.Services;
 
@@ -44,6 +45,9 @@ internal static class Program
 
         try
         {
+            // Vor dem ersten Avalonia-Aufruf: unter Windows die Grafik-DLLs aus
+            // der EXE (Native AOT, siehe Bauart.targets).
+            if (OperatingSystem.IsWindows()) NativeDlls.Bereitstellen();
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
             return 0;
         }

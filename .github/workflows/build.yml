@@ -46,11 +46,39 @@ jobs:
         run: dotnet test -c Release --no-build --verbosity normal
 
       - name: Eigenständige Fassung erzeugen
+        if: matrix.os == 'ubuntu-latest'
         run: >
           dotnet publish src/PixelBackup.App -c Release -r ${{ matrix.rid }}
           --self-contained true -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
           -o publish/${{ matrix.rid }}
+
+      # Unter Windows mit Native AOT: vorab in Maschinencode übersetzt, etwa
+      # halb so groß und schneller beim Start. Was das genau heißt, steht in
+      # Bauart.targets.
+      - name: Eigenständige Fassung erzeugen (Native AOT)
+        if: matrix.os == 'windows-latest'
+        run: >
+          dotnet publish src/PixelBackup.App -c Release -r ${{ matrix.rid }}
+          -p:Bauart=aot -p:DebugType=None
+          -o publish/${{ matrix.rid }}
+
+      # Mit Native AOT fällt manches erst beim Start auf - ein Übersetzen ohne
+      # Fehler reicht als Beleg nicht mehr. Gerade eine neue Avalonia-Fassung
+      # von Dependabot soll hier hängenbleiben.
+      - name: Start unter Windows prüfen
+        if: matrix.os == 'windows-latest'
+        shell: powershell
+        run: ./tests/Starttest.ps1
+
+      # Die Veröffentlichung baut auch für Windows auf ARM - mit Native AOT ein
+      # eigener Übersetzungsweg. Er soll hier scheitern und nicht erst dort.
+      - name: Für Windows auf ARM übersetzen (Native AOT)
+        if: matrix.os == 'windows-latest'
+        run: >
+          dotnet publish src/PixelBackup.App -c Release -r win-arm64
+          -p:Bauart=aot -p:DebugType=None
+          -o ${{ runner.temp }}/win-arm64
 
       - name: Start unter X11 prüfen
         if: matrix.os == 'ubuntu-latest'
