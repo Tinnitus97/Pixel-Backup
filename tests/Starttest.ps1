@@ -31,11 +31,14 @@ function Teste($exe, $titel, $ordner) {
     $nummer = (Get-Item $exe).VersionInfo.ProductVersion
     Pruefe "Dateieigenschaften nennen $soll" ("$nummer".StartsWith($soll)) $nummer
 
+    # Auf den Titel warten, nicht auf irgendein Fenster: PixelBackup.exe ist
+    # eine Konsolen-EXE (wegen der Kommandozeile). Bis HideOwnConsole greift,
+    # steht kurz ein Konsolenfenster mit dem Pfad als Titel da.
     $uhr = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process $exe -PassThru
     while ($uhr.Elapsed.TotalSeconds -lt 60 -and -not $p.HasExited) {
         $p.Refresh()
-        if ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle) { break }
+        if ("$($p.MainWindowTitle)".StartsWith($titel)) { break }
         Start-Sleep -Milliseconds 50
     }
     $dauer = $uhr.ElapsedMilliseconds
@@ -57,7 +60,44 @@ function Teste($exe, $titel, $ordner) {
     }
 }
 
+<#
+ Eine fremde DLL mit dem Namen einer Grafik-DLL neben der EXE - auf dem Stick,
+ im Download-Ordner - darf nie geladen werden: Ihr Code liefe im Programm, oft
+ als Administrator. Als Fremde dient eine Kopie von version.dll aus System32 -
+ ladbar, aber ohne Skia. Wird sie geladen, scheitert der erste Aufruf von Skia,
+ und das Fenster bleibt aus.
+#>
+function TesteFremdeDll($exe, $titel, $absturz) {
+    Write-Host "== $(Split-Path $exe -Leaf) mit fremder libSkiaSharp.dll daneben"
+    $fremd = Join-Path (Split-Path $exe) 'libSkiaSharp.dll'
+    Copy-Item (Join-Path $env:SystemRoot 'System32\version.dll') $fremd -Force
+    try {
+        @($absturz) | Where-Object { $_ } | ForEach-Object { Remove-Item $_ -ErrorAction SilentlyContinue }
+        $uhr = [Diagnostics.Stopwatch]::StartNew()
+        $p = Start-Process $exe -PassThru
+        while ($uhr.Elapsed.TotalSeconds -lt 60 -and -not $p.HasExited) {
+            $p.Refresh()
+            if ("$($p.MainWindowTitle)".StartsWith($titel)) { break }
+            Start-Sleep -Milliseconds 50
+        }
+        Pruefe "Fenster `"$titel...`" erscheint trotzdem" ("$($p.MainWindowTitle)".StartsWith($titel)) "$($p.MainWindowTitle)"
+        if (-not $p.HasExited) {
+            Start-Sleep -Seconds 2
+            $p.Refresh()
+            $geladen = @($p.Modules | Where-Object { $_.FileName -ieq $fremd })
+            Pruefe '... und die fremde DLL ist nicht geladen' ($geladen.Count -eq 0) ($geladen.FileName -join ', ')
+            $p | Stop-Process -Force
+            $p.WaitForExit()
+        }
+        $bericht = @(@($absturz) | Where-Object { $_ -and (Test-Path $_) })
+        Pruefe '... kein Absturzbericht' (-not $bericht)
+        $bericht | ForEach-Object { Get-Content $_ | Select-Object -First 25 | Out-Host }
+    }
+    finally { Remove-Item $fremd -Force -ErrorAction SilentlyContinue }
+}
+
 Teste $Exe 'Pixel Backup' 'PixelBackup'
+TesteFremdeDll $Exe 'Pixel Backup' $null
 
 Write-Host ''
 if ($script:fehler) { Write-Host "::error::Starttest: $script:fehler Fehler."; exit 1 }
