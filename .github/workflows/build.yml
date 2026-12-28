@@ -17,6 +17,12 @@ jobs:
           - os: windows-latest
             name: Windows
             rid: win-x64
+          # Die ARM-Fassung wird veroeffentlicht - also auch auf ARM gestartet.
+          # Auf dem x64-Laeufer laeuft sie nicht; sonst ginge sie ungeprueft
+          # hinaus, samt ihrer eingebetteten Grafik-DLLs fuer ARM.
+          - os: windows-11-arm
+            name: Windows ARM
+            rid: win-arm64
           - os: ubuntu-latest
             name: Linux
             rid: linux-x64
@@ -57,7 +63,7 @@ jobs:
       # halb so groß und schneller beim Start. Was das genau heißt, steht in
       # Bauart.targets.
       - name: Eigenständige Fassung erzeugen (Native AOT)
-        if: matrix.os == 'windows-latest'
+        if: startsWith(matrix.os, 'windows')
         run: >
           dotnet publish src/PixelBackup.App -c Release -r ${{ matrix.rid }}
           -p:Bauart=aot -p:DebugType=None
@@ -67,9 +73,9 @@ jobs:
       # Fehler reicht als Beleg nicht mehr. Gerade eine neue Avalonia-Fassung
       # von Dependabot soll hier hängenbleiben.
       - name: Start unter Windows prüfen
-        if: matrix.os == 'windows-latest'
+        if: startsWith(matrix.os, 'windows')
         shell: powershell
-        run: ./tests/Starttest.ps1
+        run: ./tests/Starttest.ps1 -Exe publish/${{ matrix.rid }}/PixelBackup.exe
 
       # Die Veröffentlichung baut auch für Windows auf ARM - mit Native AOT ein
       # eigener Übersetzungsweg. Er soll hier scheitern und nicht erst dort.
@@ -116,7 +122,8 @@ jobs:
       # und X11-Start. Es wandert nur nichts mehr in den Speicher, was ohnehin
       # niemand herunterlaedt.
       - name: Ergebnis ablegen
-        if: github.ref_name == github.event.repository.default_branch
+        # Die ARM-Fassung nicht: Sie wird nur gestartet, nicht ausprobiert.
+        if: github.ref_name == github.event.repository.default_branch && matrix.rid != 'win-arm64'
         uses: actions/upload-artifact@v7
         with:
           name: pixel-backup-${{ matrix.rid }}
