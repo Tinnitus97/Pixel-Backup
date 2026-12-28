@@ -140,6 +140,42 @@ public class UpdateTests
         Assert.Single(manifest.Packages);
     }
 
+    [Fact]
+    public async Task Download_WithoutChecksumLoadsNothing()
+    {
+        // Ohne Summe ließe sich eine beschädigte oder ausgetauschte Datei nicht
+        // erkennen - und sie liefe gleich mit Administratorrechten.
+        var handler = new ZaehlenderHandler();
+        var service = new UpdateService(http: new HttpClient(handler));
+        var package = new UpdatePackage
+        {
+            Kind = InstallationKind.WindowsExe,
+            Url = "https://example.invalid/PixelBackup.exe",
+            Sha256 = " "
+        };
+
+        var result = await service.DownloadAsync(package);
+
+        Assert.False(result.Success);
+        Assert.Contains("sha256", result.Error);
+        Assert.Equal(0, handler.Anfragen);
+        Assert.False(File.Exists(result.File));
+    }
+
+    private sealed class ZaehlenderHandler : HttpMessageHandler
+    {
+        public int Anfragen;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Anfragen++;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent([1, 2, 3])
+            });
+        }
+    }
+
     [Theory]
     [InlineData("windows-exe", InstallationKind.WindowsExe)]
     [InlineData("EXE", InstallationKind.WindowsExe)]

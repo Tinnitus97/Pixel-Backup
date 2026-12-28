@@ -293,7 +293,8 @@ public sealed class UpdateService
     /// <summary>
     /// Lädt eine angebotene Datei und prüft ihre SHA-256-Summe. Stimmt sie
     /// nicht, wird die Datei gelöscht – eine halb übertragene oder
-    /// ausgetauschte Datei darf nicht eingespielt werden.
+    /// ausgetauschte Datei darf nicht eingespielt werden. Ohne Summe wird gar
+    /// nicht erst geladen.
     /// </summary>
     public async Task<DownloadResult> DownloadAsync(
         UpdatePackage package,
@@ -302,6 +303,16 @@ public sealed class UpdateService
     {
         Directory.CreateDirectory(WorkFolder);
         var target = Path.Combine(WorkFolder, package.FileName);
+
+        // Eingespielt wird mit Administrator- oder Root-Rechten, und die
+        // Oberfläche verspricht: nur, was der hinterlegten Prüfsumme entspricht.
+        // Fehlte "sha256" in der update.json, lief das bisher ungeprüft durch.
+        // make-update-manifest.sh schreibt die Summe immer mit; fehlt sie, ist
+        // die Datei von Hand gebaut oder beschädigt.
+        if (string.IsNullOrWhiteSpace(package.Sha256))
+            return new DownloadResult(false, target, Loc.Tr(
+                "In der update.json fehlt die Prüfsumme (sha256) – ohne sie wird nichts eingespielt.",
+                "The checksum (sha256) is missing from update.json – nothing is installed without it."));
 
         try
         {
