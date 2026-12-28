@@ -6,13 +6,17 @@
         powershell -ExecutionPolicy Bypass -File .\packaging\windows\publish.ps1 -Runtime win-arm64
 
     Ergebnis: .\publish\PixelBackup.exe – eine einzelne Datei ohne vorinstalliertes .NET.
-    Rund 46 MiB: die eingebettete Laufzeit ist komprimiert (EnableCompressionInSingleFile
-    steht im Projekt), sonst wären es 96 MiB. Der erste Start dauert dadurch
-    etwa eine Zehntelsekunde länger, jeder weitere ist gleich schnell.
+
+    Gebaut wird mit Native AOT, wenn die C++-Werkzeuge von Visual Studio da sind
+    („Desktopentwicklung mit C++“): vorab in Maschinencode übersetzt, etwa halb so
+    groß und schneller beim Start. Sonst der Rückfall, gekürzt und vorübersetzt.
+    Was beides genau heißt, steht in Bauart.targets. -Bauart erzwingt eines davon.
 #>
 param(
     [string]$Runtime = "win-x64",
-    [string]$Output  = "publish"
+    [string]$Output  = "publish",
+    [ValidateSet("auto", "aot", "selfcontained")]
+    [string]$Bauart  = "auto"
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,11 +27,24 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-Write-Host "Baue Pixel Backup für $Runtime ..." -ForegroundColor Cyan
+# Native AOT linkt mit dem Linker von Visual Studio - gesucht wie vom
+# AOT-Compiler selbst, über vswhere.
+if ($Bauart -eq "auto") {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+    $cpp = if (Test-Path $vswhere) {
+        & $vswhere -latest -prerelease -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    }
+    $Bauart = if ($cpp) { "aot" } else { "selfcontained" }
+    if (-not $cpp) {
+        Write-Host "C++-Werkzeuge von Visual Studio nicht gefunden - gebaut wird ohne Native AOT." -ForegroundColor Yellow
+    }
+}
+
+Write-Host "Baue Pixel Backup für $Runtime ($Bauart) ..." -ForegroundColor Cyan
 
 dotnet publish (Join-Path $root "src\PixelBackup.App") `
-    -c Release -r $Runtime --self-contained true `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None `
+    -c Release -r $Runtime -p:Bauart=$Bauart -p:DebugType=None `
     -o (Join-Path $root $Output)
 
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

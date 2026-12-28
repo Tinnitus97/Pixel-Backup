@@ -1,29 +1,31 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using PixelBackup.App.ViewModels;
+using PixelBackup.App.Views;
 
 namespace PixelBackup.App;
 
-/// <summary>Ordnet jedem Ansichtsmodell die gleichnamige Ansicht zu (…ViewModel → …View).</summary>
+/// <summary>
+/// Ordnet jedem Ansichtsmodell seine Ansicht zu (…ViewModel → …View).
+///
+/// Fest aufgezählt statt über den Namen gesucht: Mit Native AOT gibt es
+/// Type.GetType nur für Typen, von denen der Compiler weiß. Eine neue Seite
+/// braucht deshalb hier eine Zeile.
+/// </summary>
 public class ViewLocator : IDataTemplate
 {
-    public Control? Build(object? param)
+    public Control? Build(object? param) => param switch
     {
-        if (param is null)
-        {
-            return null;
-        }
-
-        var name = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-        var type = Type.GetType(name);
-
-        if (type is null)
-        {
-            return new TextBlock { Text = "Ansicht nicht gefunden: " + name };
-        }
-
-        return (Control)Activator.CreateInstance(type)!;
-    }
+        null => null,
+        BackupViewModel => new BackupView(),
+        ComponentsViewModel => new ComponentsView(),
+        DevicesViewModel => new DevicesView(),
+        LibraryViewModel => new LibraryView(),
+        LogViewModel => new LogView(),
+        RestoreViewModel => new RestoreView(),
+        SettingsViewModel => new SettingsView(),
+        _ => new TextBlock { Text = "Ansicht nicht gefunden: " + param.GetType().FullName }
+    };
 
     public bool Match(object? data) => data is ViewModelBase;
 }

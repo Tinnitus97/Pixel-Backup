@@ -1,6 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="PixelBackup.App.Views.MainWindow"
+        xmlns:vm="using:PixelBackup.App.ViewModels"
+        x:DataType="vm:MainWindowViewModel"
         Title="{Binding WindowTitle}"
         Icon="/Assets/pixel-backup.ico"
         Width="1180"
@@ -91,7 +93,7 @@
                Background="Transparent"
                Padding="8">
         <ListBox.ItemTemplate>
-          <DataTemplate>
+          <DataTemplate x:DataType="vm:ViewModelBase">
             <StackPanel Orientation="Horizontal" Spacing="9" Margin="2,3">
               <TextBlock Text="{Binding Icon}" FontSize="14" VerticalAlignment="Center" />
               <TextBlock Text="{Binding Title}" FontSize="12.5" VerticalAlignment="Center" />

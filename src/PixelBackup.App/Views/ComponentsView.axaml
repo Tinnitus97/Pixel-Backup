@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="PixelBackup.App.Views.ComponentsView">
+             x:Class="PixelBackup.App.Views.ComponentsView"
+             xmlns:vm="using:PixelBackup.App.ViewModels"
+             x:DataType="vm:ComponentsViewModel">
 
   <Grid RowDefinitions="Auto,*,Auto">
 

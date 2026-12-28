@@ -14,6 +14,10 @@
          Zeile bricht es mit dem Hinweis auf den alten VSTest-Weg ab. -->
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+
+    <!-- Wie in der Anwendung mit Native AOT: JSON ueber Reflection gibt es
+         nicht. Was hier durchlaeuft, laeuft auch dort. -->
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
   <ItemGroup>

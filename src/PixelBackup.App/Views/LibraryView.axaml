@@ -1,6 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="PixelBackup.App.Views.LibraryView">
+             x:Class="PixelBackup.App.Views.LibraryView"
+             xmlns:vm="using:PixelBackup.App.ViewModels"
+             xmlns:model="using:PixelBackup.Core.Model"
+             x:DataType="vm:LibraryViewModel">
 
   <Grid RowDefinitions="Auto,*,Auto">
 
@@ -15,7 +18,7 @@
         <Grid RowDefinitions="*,Auto">
           <ListBox ItemsSource="{Binding Sets}" SelectedItem="{Binding SelectedSet, Mode=TwoWay}">
             <ListBox.ItemTemplate>
-              <DataTemplate>
+              <DataTemplate x:DataType="model:BackupSet">
                 <StackPanel Margin="0,4" Spacing="1">
                   <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding Name}" FontSize="12" Classes="hint" />

@@ -1,6 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="PixelBackup.App.Views.DevicesView">
+             x:Class="PixelBackup.App.Views.DevicesView"
+             xmlns:vm="using:PixelBackup.App.ViewModels"
+             xmlns:adb="using:PixelBackup.Core.Adb"
+             x:DataType="vm:DevicesViewModel">
 
   <ScrollViewer>
     <StackPanel Spacing="4">
@@ -16,7 +19,7 @@
                    SelectedItem="{Binding Session.SelectedDevice, Mode=TwoWay}"
                    MaxHeight="190">
             <ListBox.ItemTemplate>
-              <DataTemplate>
+              <DataTemplate x:DataType="adb:AdbDevice">
                 <Grid ColumnDefinitions="*,Auto" Margin="0,4">
                   <StackPanel Grid.Column="0">
                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />

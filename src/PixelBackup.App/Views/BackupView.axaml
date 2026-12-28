@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="PixelBackup.App.Views.BackupView">
+             x:Class="PixelBackup.App.Views.BackupView"
+             xmlns:vm="using:PixelBackup.App.ViewModels"
+             x:DataType="vm:BackupViewModel">
 
   <Grid RowDefinitions="Auto,Auto,*,Auto">
 
@@ -59,7 +61,7 @@
     <ScrollViewer Grid.Row="2">
       <ItemsControl ItemsSource="{Binding Categories}">
         <ItemsControl.ItemTemplate>
-          <DataTemplate>
+          <DataTemplate x:DataType="vm:CategoryItemViewModel">
             <Border Margin="0,0,0,6"
                     Padding="12,10"
                     CornerRadius="6"

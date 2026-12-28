@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PixelBackup.Core.Adb;
 using PixelBackup.Core.Diagnostics;
 using PixelBackup.Core.Localization;
@@ -136,11 +137,28 @@ public sealed class CliRunner
         }
     }
 
-    private int Json(object value)
+    /// <summary>
+    /// Schreibt die Ausgabe von --json. Als JsonObject und nicht aus einem
+    /// anonymen Objekt: Das liesse sich nur ueber Reflection in JSON wandeln,
+    /// und die gibt es mit Native AOT nicht.
+    /// </summary>
+    private int Json(JsonObject value)
     {
-        _out.WriteLine(JsonSerializer.Serialize(value, JsonOptions));
+        _out.WriteLine(value.ToJsonString(JsonOptions));
         return ExitOk;
     }
+
+    private int Json(JsonArray value)
+    {
+        _out.WriteLine(value.ToJsonString(JsonOptions));
+        return ExitOk;
+    }
+
+    private static JsonArray Objekte<T>(IEnumerable<T> werte, Func<T, JsonObject> alsObjekt)
+        => new(werte.Select(wert => (JsonNode?)alsObjekt(wert)).ToArray());
+
+    private static JsonArray Liste(IEnumerable<string> werte)
+        => new(werte.Select(wert => (JsonNode?)JsonValue.Create(wert)).ToArray());
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -152,11 +170,11 @@ public sealed class CliRunner
     {
         if (_options.Json)
         {
-            return Json(new
+            return Json(new JsonObject
             {
-                version = InstallationInfo.CurrentVersion,
-                installation = UpdateService.KindKey(InstallationInfo.Kind),
-                arch = InstallationInfo.Arch
+                ["version"] = InstallationInfo.CurrentVersion,
+                ["installation"] = UpdateService.KindKey(InstallationInfo.Kind),
+                ["arch"] = InstallationInfo.Arch
             });
         }
 
@@ -171,12 +189,12 @@ public sealed class CliRunner
     {
         if (_options.Json)
         {
-            return Json(CategoryCatalog.All.Select(c => new
+            return Json(Objekte(CategoryCatalog.All, c => new JsonObject
             {
-                id = c.Id,
-                name = c.DisplayName,
-                recommended = c.SelectedByDefault,
-                description = c.Description
+                ["id"] = c.Id,
+                ["name"] = c.DisplayName,
+                ["recommended"] = c.SelectedByDefault,
+                ["description"] = c.Description
             }));
         }
 
@@ -205,16 +223,16 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            return Json(sets.Select(s => new
+            return Json(Objekte(sets, s => new JsonObject
             {
-                name = s.Name,
-                directory = s.Directory,
-                device = s.DeviceName,
-                created = s.Created,
-                updated = s.Updated,
-                bytes = s.TotalBytes,
-                files = s.Manifest.FileCount,
-                categories = s.Manifest.Categories
+                ["name"] = s.Name,
+                ["directory"] = s.Directory,
+                ["device"] = s.DeviceName,
+                ["created"] = s.Created,
+                ["updated"] = s.Updated,
+                ["bytes"] = s.TotalBytes,
+                ["files"] = s.Manifest.FileCount,
+                ["categories"] = Liste(s.Manifest.Categories)
             }));
         }
 
@@ -276,16 +294,16 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            return Json(new
+            return Json(new JsonObject
             {
-                set = set.Name,
-                healthy = result.IsHealthy,
-                @checked = result.Checked,
-                ok = result.Ok,
-                missing = result.Missing,
-                sizeMismatch = result.SizeMismatch,
-                hashMismatch = result.HashMismatch,
-                withoutHash = result.WithoutHash
+                ["set"] = set.Name,
+                ["healthy"] = result.IsHealthy,
+                ["checked"] = result.Checked,
+                ["ok"] = result.Ok,
+                ["missing"] = Liste(result.Missing),
+                ["sizeMismatch"] = Liste(result.SizeMismatch),
+                ["hashMismatch"] = Liste(result.HashMismatch),
+                ["withoutHash"] = result.WithoutHash
             });
         }
 
@@ -382,12 +400,12 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            return Json(devices.Select(d => new
+            return Json(Objekte(devices, d => new JsonObject
             {
-                serial = d.Serial,
-                state = d.State.ToString().ToLowerInvariant(),
-                model = d.Model,
-                name = d.DisplayName
+                ["serial"] = d.Serial,
+                ["state"] = d.State.ToString().ToLowerInvariant(),
+                ["model"] = d.Model,
+                ["name"] = d.DisplayName
             }));
         }
 
@@ -418,17 +436,17 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            return Json(new
+            return Json(new JsonObject
             {
-                serial = info.Serial,
-                manufacturer = info.Manufacturer,
-                model = info.Model,
-                android = info.AndroidVersion,
-                sdk = info.SdkNumber,
-                battery = info.BatteryLevel,
-                storageFree = info.StorageFreeBytes,
-                storageTotal = info.StorageTotalBytes,
-                root = info.RootAccess.ToString().ToLowerInvariant()
+                ["serial"] = info.Serial,
+                ["manufacturer"] = info.Manufacturer,
+                ["model"] = info.Model,
+                ["android"] = info.AndroidVersion,
+                ["sdk"] = info.SdkNumber,
+                ["battery"] = info.BatteryLevel,
+                ["storageFree"] = info.StorageFreeBytes,
+                ["storageTotal"] = info.StorageTotalBytes,
+                ["root"] = info.RootAccess.ToString().ToLowerInvariant()
             });
         }
 
@@ -527,13 +545,13 @@ public sealed class CliRunner
         {
             if (_options.Json)
             {
-                return Json(new
+                return Json(new JsonObject
                 {
-                    device = info.DisplayName,
-                    items = plan.Items.Count,
-                    bytes = plannedBytes,
-                    categories = categories.Select(c => c.Id),
-                    warnings = plan.Warnings
+                    ["device"] = info.DisplayName,
+                    ["items"] = plan.Items.Count,
+                    ["bytes"] = plannedBytes,
+                    ["categories"] = Liste(categories.Select(c => c.Id)),
+                    ["warnings"] = Liste(plan.Warnings)
                 });
             }
 
@@ -581,17 +599,17 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            Json(new
+            Json(new JsonObject
             {
-                set = result.SetDirectory,
-                copied = result.FilesCopied,
-                skipped = result.FilesSkipped,
-                failed = result.FilesFailed,
-                bytes = result.BytesCopied,
-                canceled = result.Canceled,
-                seconds = (int)result.Duration.TotalSeconds,
-                archive = result.ArchivePath,
-                warnings = result.Warnings
+                ["set"] = result.SetDirectory,
+                ["copied"] = result.FilesCopied,
+                ["skipped"] = result.FilesSkipped,
+                ["failed"] = result.FilesFailed,
+                ["bytes"] = result.BytesCopied,
+                ["canceled"] = result.Canceled,
+                ["seconds"] = (int)result.Duration.TotalSeconds,
+                ["archive"] = result.ArchivePath,
+                ["warnings"] = Liste(result.Warnings)
             });
         }
         else
@@ -632,13 +650,13 @@ public sealed class CliRunner
             var entries = set.EntriesOf(categoryIds).ToList();
             if (_options.Json)
             {
-                return Json(new
+                return Json(new JsonObject
                 {
-                    set = set.Name,
-                    directory = set.Directory,
-                    entries = entries.Count,
-                    bytes = entries.Sum(e => Math.Max(0, e.Size)),
-                    categories = categoryIds
+                    ["set"] = set.Name,
+                    ["directory"] = set.Directory,
+                    ["entries"] = entries.Count,
+                    ["bytes"] = entries.Sum(e => Math.Max(0, e.Size)),
+                    ["categories"] = Liste(categoryIds)
                 });
             }
 
@@ -685,16 +703,16 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            Json(new
+            Json(new JsonObject
             {
-                set = set.Name,
-                restored = result.FilesRestored,
-                skipped = result.FilesSkipped,
-                failed = result.FilesFailed,
-                appsInstalled = result.AppsInstalled,
-                bytes = result.BytesRestored,
-                canceled = result.Canceled,
-                warnings = result.Warnings
+                ["set"] = set.Name,
+                ["restored"] = result.FilesRestored,
+                ["skipped"] = result.FilesSkipped,
+                ["failed"] = result.FilesFailed,
+                ["appsInstalled"] = result.AppsInstalled,
+                ["bytes"] = result.BytesRestored,
+                ["canceled"] = result.Canceled,
+                ["warnings"] = Liste(result.Warnings)
             });
         }
         else
@@ -763,11 +781,11 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            return Json(new
+            return Json(new JsonObject
             {
-                adb = new { state = adbStatus.State.ToString().ToLowerInvariant(), version = adbStatus.InstalledVersion, location = adbStatus.Location },
-                deviceAccess = new { name = access.Name, state = access.State.ToString().ToLowerInvariant() },
-                system = OperatingSystem.IsLinux() ? LinuxEnvironment.Describe() : Environment.OSVersion.VersionString
+                ["adb"] = new JsonObject { ["state"] = adbStatus.State.ToString().ToLowerInvariant(), ["version"] = adbStatus.InstalledVersion, ["location"] = adbStatus.Location },
+                ["deviceAccess"] = new JsonObject { ["name"] = access.Name, ["state"] = access.State.ToString().ToLowerInvariant() },
+                ["system"] = OperatingSystem.IsLinux() ? LinuxEnvironment.Describe() : Environment.OSVersion.VersionString
             });
         }
 
@@ -793,14 +811,14 @@ public sealed class CliRunner
 
         if (_options.Json)
         {
-            Json(new
+            Json(new JsonObject
             {
-                local = check.LocalVersion,
-                online = check.OnlineVersion,
-                available = check.UpdateAvailable,
-                installation = UpdateService.KindKey(check.Kind),
-                file = check.Package?.Url,
-                error = check.Error
+                ["local"] = check.LocalVersion,
+                ["online"] = check.OnlineVersion,
+                ["available"] = check.UpdateAvailable,
+                ["installation"] = UpdateService.KindKey(check.Kind),
+                ["file"] = check.Package?.Url,
+                ["error"] = check.Error
             });
         }
         else

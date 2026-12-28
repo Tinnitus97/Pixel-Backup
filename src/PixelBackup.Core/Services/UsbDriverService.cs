@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using PixelBackup.Core.Adb;
 using PixelBackup.Core.Diagnostics;
 using PixelBackup.Core.Localization;
@@ -118,13 +119,7 @@ public sealed class UsbDriverService
     {
         try
         {
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true,
-                NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
-            };
-
-            return JsonSerializer.Deserialize<WindowsDriverReport>(json, options);
+            return JsonSerializer.Deserialize(json, UsbDriverJson.Default.WindowsDriverReport);
         }
         catch (JsonException)
         {
@@ -286,3 +281,13 @@ public sealed class UsbDriverService
         }
     }
 }
+
+/// <summary>
+/// Liest die Windows-Abfrage mit Code, den der Compiler erzeugt. Der Weg ueber
+/// Reflection geht mit Native AOT nicht.
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNameCaseInsensitive = true,
+    NumberHandling = JsonNumberHandling.AllowReadingFromString)]
+[JsonSerializable(typeof(UsbDriverService.WindowsDriverReport))]
+internal sealed partial class UsbDriverJson : JsonSerializerContext;

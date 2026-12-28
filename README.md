@@ -345,12 +345,19 @@ Microsoft Testing Platform (dafür steht in `global.json` die Zeile
 und getestet: `dotnet build -c Release` läuft ohne Warnung durch, `dotnet test` meldet 224 grüne
 Tests, und die Anwendung startet unter X11 **und** unter Wayland (siehe Aufnahmen oben).
 
-Eigenständige Windows-Datei erzeugen:
+Eigenständige Windows-Datei erzeugen – mit Native AOT, also vorab in Maschinencode übersetzt
+(braucht zum Bauen die C++-Werkzeuge von Visual Studio, zum Laufen nichts):
 
 ```bash
-dotnet publish src/PixelBackup.App -c Release -r win-x64 --self-contained true ^
-  -p:PublishSingleFile=true -o publish
+dotnet publish src/PixelBackup.App -c Release -r win-x64 -p:Bauart=aot -o publish
 ```
+
+Ohne C++-Werkzeuge baut `-p:Bauart=selfcontained` eine gekürzte, vorübersetzte EXE mit
+eingepacktem .NET; `packaging\windows\publish.ps1` wählt selbst. Was beides heißt, steht in
+`Bauart.targets`. `tests\Starttest.ps1` startet die fertige EXE einmal und prüft, ob das Fenster
+erscheint – mit Native AOT fällt manches erst beim Start auf. Die Oberfläche bindet dafür
+ausschließlich über kompilierte Bindungen (`x:DataType` in jeder Ansicht), JSON läuft über
+erzeugten Code statt über Reflection.
 
 Tests:
 
@@ -365,14 +372,19 @@ dotnet test
 | | **Windows** | **Linux** |
 | --- | --- | --- |
 | Ergebnis | `PixelBackup.exe` | `PixelBackup` – eine ausführbare ELF-Datei **ohne Endung** |
-| Größe (eigenständig) | rund 47 MiB, eine Datei | 47 MiB, eine Datei |
+| Größe (eigenständig) | rund 25 MiB, eine Datei (Native AOT) | 47 MiB, eine Datei |
 | .NET auf dem Zielrechner | nicht nötig | nicht nötig |
 | Erzeugt mit | `packaging\windows\publish.ps1` | `packaging/linux/install.sh` bzw. `package.sh` |
 | Verteilbare Pakete | die EXE selbst | `.deb`, `.rpm`, `.AppImage`, Flatpak-Bündel und `.tar.gz`, dazu ein PKGBUILD für Arch |
 
-**Warum nur 47 MiB:** Die eingebettete .NET-Laufzeit wird in der Einzeldatei komprimiert
-(`EnableCompressionInSingleFile`). Das halbiert die Datei – unter Linux gemessen 95 MiB → 47 MiB,
-unter Windows entsprechend. Beim ersten Start entpackt die Laufzeit sie einmalig in den
+**Windows: Native AOT.** Die EXE wird vorab komplett in Maschinencode übersetzt; es steckt kein
+.NET mehr darin, das erst entpackt und übersetzt werden müsste. Am COMPULAN Skript-Launcher, der
+genauso aufgebaut ist, gemessen: 0,4 statt 1,8 s bis zum Fenster und etwa halb so groß. Die
+Grafik-DLLs von Avalonia stecken gepackt in der EXE und werden beim Start geprüft in den
+Temp-Ordner gelegt (`Services/NativeDlls.cs`) – es bleibt bei einer Datei.
+
+**Linux: warum nur 47 MiB.** Die eingebettete .NET-Laufzeit wird in der Einzeldatei komprimiert
+(`EnableCompressionInSingleFile`). Das halbiert die Datei – gemessen 95 MiB → 47 MiB. Beim ersten Start entpackt die Laufzeit sie einmalig in den
 Zwischenspeicher des Benutzers; das kostet gemessen rund eine Zehntelsekunde (0,97 s statt 0,84 s
 bis zum Fenster), jeder weitere Start ist gleich schnell.
 

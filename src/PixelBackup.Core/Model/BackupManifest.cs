@@ -118,19 +118,10 @@ public sealed class BackupManifest
     [JsonIgnore]
     public int FileCount => Entries.Count;
 
-    public static JsonSerializerOptions SerializerOptions { get; } = new()
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter() },
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true
-    };
-
-    public string ToJson() => JsonSerializer.Serialize(this, SerializerOptions);
+    public string ToJson() => JsonSerializer.Serialize(this, BackupManifestJson.Default.BackupManifest);
 
     public static BackupManifest? FromJson(string json) =>
-        JsonSerializer.Deserialize<BackupManifest>(json, SerializerOptions);
+        JsonSerializer.Deserialize(json, BackupManifestJson.Default.BackupManifest);
 
     public void Save(string setDirectory)
     {
@@ -163,3 +154,18 @@ public sealed class BackupManifest
         }
     }
 }
+
+/// <summary>
+/// Liest und schreibt <see cref="BackupManifest"/> mit Code, den der Compiler
+/// erzeugt - mit denselben Einstellungen wie bisher (eingerueckt, Namen in
+/// camelCase, Aufzaehlungen als Text, Gross-/Kleinschreibung beim Lesen egal).
+/// Der Weg ueber Reflection geht mit Native AOT nicht.
+/// </summary>
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    UseStringEnumConverter = true)]
+[JsonSerializable(typeof(BackupManifest))]
+internal sealed partial class BackupManifestJson : JsonSerializerContext;

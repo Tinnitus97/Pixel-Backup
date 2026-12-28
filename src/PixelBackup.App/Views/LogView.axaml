@@ -1,6 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="PixelBackup.App.Views.LogView">
+             x:Class="PixelBackup.App.Views.LogView"
+             xmlns:vm="using:PixelBackup.App.ViewModels"
+             xmlns:diag="using:PixelBackup.Core.Diagnostics"
+             x:DataType="vm:LogViewModel">
 
   <Grid RowDefinitions="Auto,*,Auto">
 
@@ -13,7 +16,7 @@
       <ScrollViewer>
         <ItemsControl ItemsSource="{Binding Entries}">
           <ItemsControl.ItemTemplate>
-            <DataTemplate>
+            <DataTemplate x:DataType="diag:LogEntry">
               <SelectableTextBlock Text="{Binding}"
                                    FontFamily="Consolas,Menlo,monospace"
                                    FontSize="12"

@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="PixelBackup.App.Views.SettingsView">
+             x:Class="PixelBackup.App.Views.SettingsView"
+             xmlns:vm="using:PixelBackup.App.ViewModels"
+             x:DataType="vm:SettingsViewModel">
 
   <ScrollViewer>
     <StackPanel Spacing="4">
@@ -18,7 +20,7 @@
                       SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
                       MinWidth="200">
               <ComboBox.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="vm:LanguageOption">
                   <TextBlock Text="{Binding DisplayName}" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
@@ -32,7 +34,7 @@
                       SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
                       MinWidth="200">
               <ComboBox.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="vm:ThemeOption">
                   <TextBlock Text="{Binding DisplayName}" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>

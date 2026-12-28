@@ -1,6 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="PixelBackup.App.Views.RestoreView">
+             x:Class="PixelBackup.App.Views.RestoreView"
+             xmlns:vm="using:PixelBackup.App.ViewModels"
+             xmlns:model="using:PixelBackup.Core.Model"
+             x:DataType="vm:RestoreViewModel">
 
   <Grid RowDefinitions="Auto,*,Auto">
 
@@ -30,7 +33,7 @@
                    ItemsSource="{Binding Sets}"
                    SelectedItem="{Binding SelectedSet, Mode=TwoWay}">
             <ListBox.ItemTemplate>
-              <DataTemplate>
+              <DataTemplate x:DataType="model:BackupSet">
                 <StackPanel Margin="0,4" Spacing="1">
                   <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding CreatedText}" FontSize="12" Classes="hint" />
@@ -57,7 +60,7 @@
                         MinWidth="250"
                         IsEnabled="{Binding IsIdle}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate>
+                  <DataTemplate x:DataType="vm:ConflictOption">
                     <TextBlock Text="{Binding DisplayName}" />
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
@@ -92,7 +95,7 @@
             <ScrollViewer Grid.Row="1">
               <ItemsControl ItemsSource="{Binding Categories}">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate>
+                  <DataTemplate x:DataType="vm:RestoreCategoryViewModel">
                     <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,4">
                       <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1" Text="{Binding Icon}" FontSize="17" Margin="2,0,10,0" VerticalAlignment="Center" />

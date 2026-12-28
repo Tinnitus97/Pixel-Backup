@@ -10,10 +10,12 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>PixelBackup.App</RootNamespace>
     <AssemblyName>PixelBackup</AssemblyName>
-    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/pixel-backup.ico</ApplicationIcon>
-    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Kompilierte Bindungen: geprueft beim Bauen, und mit Native AOT
+         noetig - Bindungen ueber Reflection faenden die Eigenschaften dort
+         nicht sicher. Jede Ansicht nennt ihr Ansichtsmodell (x:DataType). -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;osx-x64;osx-arm64</RuntimeIdentifiers>
 
     <!-- Eigenständige Fassung: die eingebettete .NET-Laufzeit wird in der
@@ -62,5 +64,8 @@
   <ItemGroup>
     <ProjectReference Include="..\PixelBackup.Core\PixelBackup.Core.csproj" />
   </ItemGroup>
+
+  <!-- Native AOT fuer die Windows-EXE und der Rueckfall ohne C++-Werkzeuge. -->
+  <Import Project="..\..\Bauart.targets" />
 
 </Project>
