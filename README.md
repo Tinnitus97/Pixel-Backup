@@ -372,7 +372,7 @@ dotnet test
 | | **Windows** | **Linux** |
 | --- | --- | --- |
 | Ergebnis | `PixelBackup.exe` | `PixelBackup` – eine ausführbare ELF-Datei **ohne Endung** |
-| Größe (eigenständig) | rund 25 MiB, eine Datei (Native AOT) | 47 MiB, eine Datei |
+| Größe (eigenständig) | rund 30 MB, eine Datei (Native AOT; vorher 46 MiB) | 47 MiB, eine Datei |
 | .NET auf dem Zielrechner | nicht nötig | nicht nötig |
 | Erzeugt mit | `packaging\windows\publish.ps1` | `packaging/linux/install.sh` bzw. `package.sh` |
 | Verteilbare Pakete | die EXE selbst | `.deb`, `.rpm`, `.AppImage`, Flatpak-Bündel und `.tar.gz`, dazu ein PKGBUILD für Arch |
