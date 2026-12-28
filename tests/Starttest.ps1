@@ -31,11 +31,14 @@ function Teste($exe, $titel, $ordner) {
     $nummer = (Get-Item $exe).VersionInfo.ProductVersion
     Pruefe "Dateieigenschaften nennen $soll" ("$nummer".StartsWith($soll)) $nummer
 
+    # Auf den Titel warten, nicht auf irgendein Fenster: PixelBackup.exe ist
+    # eine Konsolen-EXE (wegen der Kommandozeile). Bis HideOwnConsole greift,
+    # steht kurz ein Konsolenfenster mit dem Pfad als Titel da.
     $uhr = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process $exe -PassThru
     while ($uhr.Elapsed.TotalSeconds -lt 60 -and -not $p.HasExited) {
         $p.Refresh()
-        if ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle) { break }
+        if ("$($p.MainWindowTitle)".StartsWith($titel)) { break }
         Start-Sleep -Milliseconds 50
     }
     $dauer = $uhr.ElapsedMilliseconds
@@ -74,7 +77,7 @@ function TesteFremdeDll($exe, $titel, $absturz) {
         $p = Start-Process $exe -PassThru
         while ($uhr.Elapsed.TotalSeconds -lt 60 -and -not $p.HasExited) {
             $p.Refresh()
-            if ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle) { break }
+            if ("$($p.MainWindowTitle)".StartsWith($titel)) { break }
             Start-Sleep -Milliseconds 50
         }
         Pruefe "Fenster `"$titel...`" erscheint trotzdem" ("$($p.MainWindowTitle)".StartsWith($titel)) "$($p.MainWindowTitle)"
