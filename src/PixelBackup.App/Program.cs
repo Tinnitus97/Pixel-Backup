@@ -47,7 +47,12 @@ internal static class Program
         {
             // Vor dem ersten Avalonia-Aufruf: unter Windows die Grafik-DLLs aus
             // der EXE (Native AOT, siehe Bauart.targets).
-            if (OperatingSystem.IsWindows()) NativeDlls.Bereitstellen();
+            if (OperatingSystem.IsWindows())
+                NativeDlls.Bereitstellen(
+                    typeof(SkiaSharp.SKObject).Assembly,                      // libSkiaSharp
+                    typeof(HarfBuzzSharp.Blob).Assembly,                      // libHarfBuzzSharp
+                    typeof(Avalonia.HarfBuzzApplicationExtensions).Assembly,  // libHarfBuzzSharp
+                    typeof(Avalonia.Win32PlatformOptions).Assembly);          // av_libGLESv2
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
             return 0;
         }
