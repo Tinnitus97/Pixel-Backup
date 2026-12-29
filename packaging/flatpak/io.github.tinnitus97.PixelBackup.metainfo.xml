@@ -55,6 +55,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.9.4" date="2026-12-29">
+      <description>
+        <p>On Windows, Pixel Backup is now compiled to machine code in advance: the
+           program file is about half the size and starts faster. A foreign graphics
+           library placed next to it is no longer loaded, an update without a
+           checksum is refused, and Avalonia is updated to 12.2.2.</p>
+      </description>
+    </release>
     <release version="0.9.3" date="2026-12-14">
       <description>
         <p>The adb connection can no longer hang: every call has a time limit, long
