@@ -178,4 +178,4 @@ SIEHE AUCH
 FEHLER MELDEN
        <https://github.com/Tinnitus97/Pixel-Backup/issues>
 
-Pixel Backup 0.9.3                     2026-12-14                        PIXEL-BACKUP(1)
+Pixel Backup 0.9.4                     2026-12-29                        PIXEL-BACKUP(1)
