@@ -1,57 +1,57 @@
 {
   "schema": 1,
-  "version": "0.9.3",
-  "released": "2026-12-14",
-  "notes": "https://github.com/Tinnitus97/Pixel-Backup/releases/tag/v0.9.3",
+  "version": "0.9.4",
+  "released": "2026-12-29",
+  "notes": "https://github.com/Tinnitus97/Pixel-Backup/releases/tag/v0.9.4",
   "packages": [
     {
       "kind": "windows-exe",
       "arch": "arm64",
-      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/PixelBackup-0.9.3-win-arm64.exe",
-      "sha256": "a29c6de89926b6992782958bf53e77ff11a580de00ba0ecb1dde5b89f6c9140e",
-      "size": 48824317
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.4/PixelBackup-0.9.4-win-arm64.exe",
+      "sha256": "e8fcbbfba8774200c767c704fa210f349c71d3a13107381075dc93b923378c1e",
+      "size": 31039488
     },
     {
       "kind": "windows-exe",
       "arch": "x64",
-      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/PixelBackup-0.9.3-win-x64.exe",
-      "sha256": "46b62512d534be388fad493c5d3096ef0fb8158ee2f0592fc5129ba7884da278",
-      "size": 50074565
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.4/PixelBackup-0.9.4-win-x64.exe",
+      "sha256": "3748a738c2bcfacbf470a02c44939afa311987fc448385e3f4626cb7a66a2171",
+      "size": 31023104
     },
     {
       "kind": "appimage",
       "arch": "x86_64",
-      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/PixelBackup-0.9.3-x86_64.AppImage",
-      "sha256": "d199c4f4a9bbfd7220d261ed643458266ecbcdfac15474c37b754cd2cd42d4f3",
-      "size": 36743672
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.4/PixelBackup-0.9.4-x86_64.AppImage",
+      "sha256": "3959bb88e2603295d8621e8a5a05af82cf1ddaea11fdaa1b81130585c9576487",
+      "size": 36829688
     },
     {
       "kind": "rpm",
       "arch": "x86_64",
-      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup-0.9.3-1.x86_64.rpm",
-      "sha256": "1c37262475d2731f0b61091a0ca797d4d532f139397d2e571736f7add03a034e",
-      "size": 41454679
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.4/pixel-backup-0.9.4-1.x86_64.rpm",
+      "sha256": "72abf03e4b516cf8ed8df8e9b48fbcfeb3a2a388555c040b54592af84d760685",
+      "size": 41510649
     },
     {
       "kind": "tarball",
       "arch": "x64",
-      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup-0.9.3-linux-x64.tar.gz",
-      "sha256": "32d90feddde77c50645b0c0edc5ebeaf29ad88e9e3a5bd611cac8a4c43725e65",
-      "size": 42346527
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.4/pixel-backup-0.9.4-linux-x64.tar.gz",
+      "sha256": "bc9c9496750e449811ddc23a9f95affba39d38a882359a4c7150d898259d3dca",
+      "size": 42409142
     },
     {
       "kind": "flatpak",
       "arch": "x86_64",
-      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup-0.9.3.flatpak",
-      "sha256": "79b974bf53c66fd567ed622bd6e6d9677748cde6c5fa3af1f22a87fe9b426b08",
-      "size": 41122952
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.4/pixel-backup-0.9.4.flatpak",
+      "sha256": "ca006ef39a132e91eb670d5a5240e9f0f9d4a2fb67d995d8ce660970278d1ddb",
+      "size": 41184376
     },
     {
       "kind": "deb",
       "arch": "amd64",
-      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.3/pixel-backup_0.9.3_amd64.deb",
-      "sha256": "be9be3689cec9b9e62bf066b4c865dda980ce9abc801f15ca362f26abf8a6ab4",
-      "size": 41441240
+      "url": "https://github.com/Tinnitus97/Pixel-Backup/releases/download/v0.9.4/pixel-backup_0.9.4_amd64.deb",
+      "sha256": "0f3ab25f1e5d563cce8ae85c3875fa5f8237ab229fcdad214716865a28715b19",
+      "size": 41503782
     }
   ]
 }
