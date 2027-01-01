@@ -29,7 +29,9 @@ der Anwendung heraus.
 
 Gebaut mit dem .NET-10-SDK, gestartet unter X11 und unter Wayland (Ubuntu 24.04); im Testlauf war **kein Gerät
 angeschlossen** und es lagen **keine Sicherungen** vor – deshalb sind die Listen leer. Unter Windows
-sieht die Anwendung genauso aus, nur mit den Windows-eigenen Bedienelementen.
+sieht die Anwendung genauso aus, nur mit den Windows-eigenen Bedienelementen. Aufgenommen im
+September 2026 mit Fassung 0.9.0 und 0.9.1; die Oberfläche ist seitdem unverändert, die Nummern im
+Versionscheck und im Hinweisband sind Beispiele.
 
 **Gerät** – ohne angeschlossenes Telefon; unten rechts meldet die Statuszeile den fehlenden adb-Stand
 
@@ -338,7 +340,7 @@ meldet Visual Studio bei jedem Avalonia-Paket „In dieser Quelle nicht verfügb
 Projektmappe öffnet, braucht also nichts einzustellen; im NuGet-Paket-Manager muss als
 Paketquelle **nuget.org** stehen.
 
-Die Oberfläche baut auf **Avalonia 12.1.2** auf; die Tests laufen mit **xunit.v3 4.0.1** auf der
+Die Oberfläche baut auf **Avalonia 12.2.2** auf; die Tests laufen mit **xunit.v3 4.0.4** auf der
 Microsoft Testing Platform (dafür steht in `global.json` die Zeile
 `"test": { "runner": "Microsoft.Testing.Platform" }` – ohne sie geht `dotnet test` ab dem
 .NET-10-SDK noch den alten Weg und bricht ab). Der Stand ist mit dem .NET-10-SDK gebaut, gestartet

@@ -8,7 +8,7 @@
 
  Nur fuer die Windows-EXE - unter Linux prueft build.yml den Start unter X11.
  Laeuft unter Windows PowerShell 5.1 und PowerShell 7. Das Programm wird am
- Ende beendet. Uebernommen vom COMPULAN Skript-Launcher.
+ Ende beendet. Uebernommen vom Skript-Launcher.
 #>
 param(
     [string]$Exe = (Join-Path (Get-Location) 'publish\win-x64\PixelBackup.exe'),
