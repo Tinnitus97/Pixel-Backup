@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.9.5" date="2027-01-01">
+      <description>
+        <p>On Windows, a graphics library that cannot be loaded no longer opens a
+           Windows error window that waits for OK first.</p>
+      </description>
+    </release>
     <release version="0.9.4" date="2026-12-29">
       <description>
         <p>On Windows, Pixel Backup is now compiled to machine code in advance: the
