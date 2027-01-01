@@ -36,7 +36,7 @@ namespace PixelBackup.App.Services;
 ///     liefe ihr Code in diesem Programm. Fuer die Assemblys, die
 ///     Bereitstellen nennt, loest deshalb ein eigener Resolver diese Namen auf.
 ///
-/// Uebernommen vom COMPULAN Skript-Launcher.
+/// Uebernommen vom Skript-Launcher.
 /// </summary>
 public static class NativeDlls
 {
