@@ -378,7 +378,7 @@ dotnet test
 | Verteilbare Pakete | die EXE selbst | `.deb`, `.rpm`, `.AppImage`, Flatpak-Bündel und `.tar.gz`, dazu ein PKGBUILD für Arch |
 
 **Windows: Native AOT.** Die EXE wird vorab komplett in Maschinencode übersetzt; es steckt kein
-.NET mehr darin, das erst entpackt und übersetzt werden müsste. Am COMPULAN Skript-Launcher, der
+.NET mehr darin, das erst entpackt und übersetzt werden müsste. Am Skript-Launcher, der
 genauso aufgebaut ist, gemessen: 0,4 statt 1,8 s bis zum Fenster und etwa halb so groß. Die
 Grafik-DLLs von Avalonia stecken gepackt in der EXE und werden beim Start geprüft in den
 Temp-Ordner gelegt (`Services/NativeDlls.cs`) – es bleibt bei einer Datei.
